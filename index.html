@@ -297,10 +297,8 @@
     list-style:none;display:grid;grid-auto-flow:column;gap:0 14px;
     background:#1A1A1C;border-radius:10px;padding:6px 13px;
   }
-  .codes.years{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7,auto)}
-  .codes.months{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(6,auto)}
   .codes li{display:flex;align-items:baseline;gap:9px;padding:6px 0;border-bottom:1px solid #303035}
-  .codes.years li:nth-child(7n),.codes.months li:nth-child(6n){border-bottom:0}
+  .codes li.last{border-bottom:0}
   .codes b{font-size:1.05rem;min-width:1.05em}
   .codes span{color:var(--ink);font-variant-numeric:tabular-nums}
   .empty{
@@ -384,6 +382,10 @@
     .cat{font-size:.74rem;padding:6px 12px}
     .badge{font-size:.55rem}
     .row{padding:12px 12px;gap:10px}
+  }
+  @media (max-width:350px){
+    .codes{gap:0 9px;padding:6px 10px}
+    .codes li{gap:6px}
   }
 </style>
 </head>
@@ -702,16 +704,19 @@
   }
 
   /* ---------- Serial number date codes ----------
-     Year letters skip I, O, Q, U, V. Month letters skip I. */
+     Year letters skip I, O, Q, U, V. Month letters skip I.
+     To add a year, put one more ["letter",year] at the end of YEAR_CODES. */
   var YEAR_CODES = [["A",2009],["B",2010],["C",2011],["D",2012],["E",2013],["F",2014],["G",2015],
     ["H",2016],["J",2017],["K",2018],["L",2019],["M",2020],["N",2021],["P",2022],
-    ["R",2023],["S",2024],["T",2025],["W",2026],["X",2027],["Y",2028],["Z",2029]];
+    ["R",2023],["S",2024],["T",2025],["W",2026]];
   var MONTH_CODES = [["A","January"],["B","February"],["C","March"],["D","April"],["E","May"],["F","June"],
     ["G","July"],["H","August"],["J","September"],["K","October"],["L","November"],["M","December"]];
 
-  function codeListHTML(codes, cls){
-    return '<ul class="codes '+cls+'">' + codes.map(function(c){
-      return '<li><b>'+c[0]+'</b><span>'+c[1]+'</span></li>';
+  function codeListHTML(codes, cls, cols){
+    var perCol = Math.ceil(codes.length / cols);
+    return '<ul class="codes '+cls+'" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+perCol+',auto)">' + codes.map(function(c, i){
+      var last = (i + 1) % perCol === 0 || i === codes.length - 1;
+      return '<li'+(last?' class="last"':'')+'><b>'+c[0]+'</b><span>'+c[1]+'</span></li>';
     }).join("") + '</ul>';
   }
   function dateChartHTML(){
@@ -719,9 +724,9 @@
       '<p class="dc-lead">The first letter is the year. The second letter is the month.</p>' +
       '<div class="dc-ex"><span class="dc-serial"><b>J</b><b>B</b>.CA-011371</span>' +
         '<span>J is 2017 and B is February, so it was built in <strong>February 2017</strong>.</span></div>' +
-      '<h3>First letter: year</h3>' + codeListHTML(YEAR_CODES, "years") +
+      '<h3>First letter: year</h3>' + codeListHTML(YEAR_CODES, "years", 3) +
       '<p class="dc-note">I, O, Q, U and V are not on the year list.</p>' +
-      '<h3>Second letter: month</h3>' + codeListHTML(MONTH_CODES, "months") +
+      '<h3>Second letter: month</h3>' + codeListHTML(MONTH_CODES, "months", 2) +
       '<p class="dc-note">I is not on the month list.</p>' +
       '<h3>1999 to 2008: numbers, not letters</h3>' +
       '<p>Digits 1 and 2 are the year. Digits 3 and 4 are the month.</p>' +
