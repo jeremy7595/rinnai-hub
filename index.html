@@ -275,6 +275,34 @@
   .iconbtn.pin-on{color:#FF5A6E}
   .iconbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .iconbtn.pin-on svg{fill:currentColor}
+  /* Serial number date code chart */
+  .chart-row{margin:0 -10px}
+  .chart-row .rowacts{position:absolute;top:10px;right:10px}
+  .chart-row .rowtitle{padding-right:34px}
+  .chart-row .rowtitle strong{font-size:.95rem;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+  .datechart{margin-top:8px;font-size:.9rem;color:#D2D2D8}
+  .datechart h3{font-size:.92rem;font-weight:800;color:var(--ink);margin:20px 0 8px}
+  .datechart strong{color:var(--ink)}
+  .datechart .dc-note{font-size:.82rem;color:#B9B9C1;margin-top:8px}
+  .dc-ex{
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;
+    background:#1A1A1C;border-radius:10px;padding:11px 13px;
+  }
+  .dc-serial{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:1.05rem;color:var(--ink);white-space:nowrap;
+  }
+  .dc-serial b,.codes b{color:rgb(var(--accent,232,196,150));font-weight:800}
+  .codes{
+    list-style:none;display:grid;grid-auto-flow:column;gap:0 14px;
+    background:#1A1A1C;border-radius:10px;padding:6px 13px;
+  }
+  .codes.years{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7,auto)}
+  .codes.months{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(6,auto)}
+  .codes li{display:flex;align-items:baseline;gap:9px;padding:6px 0;border-bottom:1px solid #303035}
+  .codes.years li:nth-child(7n),.codes.months li:nth-child(6n){border-bottom:0}
+  .codes b{font-size:1.05rem;min-width:1.05em}
+  .codes span{color:var(--ink);font-variant-numeric:tabular-nums}
   .empty{
     text-align:center;padding:60px 20px;color:var(--dim);font-size:.9rem;
   }
@@ -362,7 +390,7 @@
 <body>
 
 <header>
-  <span class="build">v46</span><!-- BUMP THIS on every deploy so a refresh is verifiable -->
+  <span class="build">v47</span><!-- BUMP THIS on every deploy so a refresh is verifiable -->
   <span class="eyebrow">Everything In One Place</span>
   <h1>Rinnai <span class="red">Work Library</span></h1>
   <p class="tagline">A centralized location for finding links, documents, and other important information on your mobile device.</p>
@@ -461,6 +489,7 @@
     "Demand Duo",
     "Heat Pump (Electric)",
     "RU Series",
+    "Serial Number Date Codes",
     "Diagnostics & Error Codes",
     "System Design & Multi-Unit",
     "Gas, Venting & Sizing",
@@ -480,6 +509,7 @@
     "Demand Duo":                 "186,158,226",
     "Heat Pump (Electric)":       "150,214,196",
     "System Design & Multi-Unit": "150,164,226",
+    "Serial Number Date Codes":   "232,196,150",
     "Diagnostics & Error Codes":  "230,150,140",
     "Gas, Venting & Sizing":      "220,212,140",
     "Portals & Ordering":         "140,190,210",
@@ -494,6 +524,7 @@
     "Demand Duo":                 "DUO",
     "Heat Pump (Electric)":       "HEAT",
     "RU Series":                  "RU",
+    "Serial Number Date Codes":   "DATE",
     "Diagnostics & Error Codes":  "ERROR",
     "System Design & Multi-Unit": "DESIGN",
     "Gas, Venting & Sizing":      "GAS",
@@ -550,6 +581,8 @@
     {id:"s-comm-bro", title:"Commercial Water Heating Brochure (incl. RCW)", url:"https://www.rinnai.us/sites/default/files/2024-11/US%20Commercial%20Water%20Heating%20Solutions%20brochure.pdf", desc:"2024 commercial catalog — RCW volume water heaters, Demand Duo, CX, racks. No standalone RCW brochure exists yet.", cat:"Commercial", type:"pdf", tags:["RCW","volume","commercial","brochure","CX","Demand Duo"]},
 
     // Charts & Quick Reference
+    // Built-in chart (no link): drawn by dateChartHTML() so it works with no signal
+    {id:"s-serial-dates", title:"Tankless Serial Number Date Code Chart", url:"", desc:"Read a tankless unit's build month and year from its serial number.", cat:"Serial Number Date Codes", type:"chart", tags:["serial number","serial #","date code","datecode","decode","decoder","nomenclature","age","how old","year","month","build date","built","manufacture date","manufactured","made","rating plate","label","tankless"]},
     {id:"s-codes-full", title:"Complete Error Code Guide — All Rinnai Products", url:"https://images.salsify.com/image/upload/s--Xfn54DOw--/chm21orqxqwes8akeb9b.pdf", desc:"The unabridged version — every error code across Rinnai product lines, not just the common ones.", cat:"Diagnostics & Error Codes", type:"pdf", tags:["error codes","complete","all products","diagnostic","troubleshooting","service"]},
     {id:"s-gascalc", title:"Gas Pipe Sizing Calculator", url:"https://reuven.tools/tools/gas-pipe-sizing/", desc:"Interactive sizing calculator — plug in the run and BTUs instead of reading tables.", cat:"Gas, Venting & Sizing", type:"tool", tags:["gas sizing","pipe","calculator","natural gas","propane"]},
     {id:"s-tb111", title:"Gas Pipe Sizing — TB-111 Technical Bulletin", url:"https://media.rinnai.us/salsify_asset/s-f905168b-b0a9-4b7c-a205-bbb8071597bb/TB-111%20Half%20Inch%20Gas%20line.pdf", desc:"Rinnai's official 1/2\" gas line tables — the paper backup for the calculator.", cat:"Gas, Venting & Sizing", type:"pdf", tags:["gas sizing","pipe","chart","TB-111","half inch","natural gas","propane"]},
@@ -668,12 +701,52 @@
     return true;
   }
 
+  /* ---------- Serial number date codes ----------
+     Year letters skip I, O, Q, U, V. Month letters skip I. */
+  var YEAR_CODES = [["A",2009],["B",2010],["C",2011],["D",2012],["E",2013],["F",2014],["G",2015],
+    ["H",2016],["J",2017],["K",2018],["L",2019],["M",2020],["N",2021],["P",2022],
+    ["R",2023],["S",2024],["T",2025],["W",2026],["X",2027],["Y",2028],["Z",2029]];
+  var MONTH_CODES = [["A","January"],["B","February"],["C","March"],["D","April"],["E","May"],["F","June"],
+    ["G","July"],["H","August"],["J","September"],["K","October"],["L","November"],["M","December"]];
+
+  function codeListHTML(codes, cls){
+    return '<ul class="codes '+cls+'">' + codes.map(function(c){
+      return '<li><b>'+c[0]+'</b><span>'+c[1]+'</span></li>';
+    }).join("") + '</ul>';
+  }
+  function dateChartHTML(){
+    return '<div class="datechart">' +
+      '<p class="dc-lead">The first letter is the year. The second letter is the month.</p>' +
+      '<div class="dc-ex"><span class="dc-serial"><b>J</b><b>B</b>.CA-011371</span>' +
+        '<span>J is 2017 and B is February, so it was built in <strong>February 2017</strong>.</span></div>' +
+      '<h3>First letter: year</h3>' + codeListHTML(YEAR_CODES, "years") +
+      '<p class="dc-note">I, O, Q, U and V are not on the year list.</p>' +
+      '<h3>Second letter: month</h3>' + codeListHTML(MONTH_CODES, "months") +
+      '<p class="dc-note">I is not on the month list.</p>' +
+      '<h3>1999 to 2008: numbers, not letters</h3>' +
+      '<p>Digits 1 and 2 are the year. Digits 3 and 4 are the month.</p>' +
+      '<div class="dc-ex"><span class="dc-serial"><b>03</b>.<b>06</b>-001000</span>' +
+        '<span>03 is 2003 and 06 is June, so it was built in <strong>June 2003</strong>.</span></div>' +
+      '<p class="dc-note">The serial number is on the rating plate label on the left side of the unit.</p>' +
+    '</div>';
+  }
+
   /* ---------- Rendering ---------- */
   var TYPE_LABEL = {pdf:"PDF", page:"Page", login:"Login", video:"Video", tool:"Tool"};
 
   function rowHTML(e, delay){
     var pinned = isPinned(e.id);
     var animStyle = (typeof delay === "number") ? ' style="animation-delay:'+delay+'s"' : '';
+    if(e.id === "s-serial-dates"){
+      return '<div class="row chart-row'+(pinned?' pinned-row':'')+'"'+animStyle+'>' +
+        '<div class="rowmain">' +
+          '<div class="rowtitle"><strong>'+esc(e.title)+'</strong><span class="badge tool">Chart</span></div>' +
+          dateChartHTML() +
+        '</div>' +
+        '<div class="rowacts"><button class="iconbtn'+(pinned?' pin-on':'')+'" data-act="pin" data-id="'+esc(e.id)+'" title="'+(pinned?'Unpin':'Pin to top')+'" aria-label="'+(pinned?'Unpin':'Pin')+'">' +
+          '<svg viewBox="0 0 24 24"><path d="M12 17.3l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9L12 2.6l2.9 5.9 6.5.9-4.7 4.5 1.1 6.4z"/></svg></button></div>' +
+      '</div>';
+    }
     var isCustom = e.id.indexOf("u-") === 0;
     var external = /^[a-z]+:/i.test(e.url);
     var actions =
